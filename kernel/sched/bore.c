@@ -327,9 +327,14 @@ void task_fork_bore(struct task_struct *p,
 	struct bore_ctx *ctx;
 	u32 inherited_penalty;
 
-	if (!static_branch_likely(&sched_bore_key) || !task_is_bore_eligible(p)) return;
+	if (!static_branch_likely(&sched_bore_key))
+		return;
 
 	rcu_read_lock();
+	if (!task_is_bore_eligible(p)) {
+		rcu_read_unlock();
+		return;
+	}
 	ctx = &p->bore;
 	if (clone_flags & CLONE_THREAD)
 		inherited_penalty = inherit_from_thread_group(parent, now);
@@ -433,8 +438,7 @@ int sched_burst_protect_slice_lv_update_handler(struct ctl_table *table,
 	if (ret || !write)
 		return ret;
 
-	if (sched_burst_protect_slice_lv == 1 ||
-	    sched_burst_protect_slice_lv == 2)
+	if (sched_burst_protect_slice_lv >= 1)
 		static_branch_enable(&sched_burst_protect_slice_cond_key);
 	else
 		static_branch_disable(&sched_burst_protect_slice_cond_key);

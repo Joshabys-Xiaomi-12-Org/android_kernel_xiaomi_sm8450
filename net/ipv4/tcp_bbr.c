@@ -466,9 +466,20 @@ static void bbr_set_pacing_rate(struct sock *sk, u32 bw, int gain)
 	struct tcp_sock *tp = tcp_sk(sk);
 	struct bbr *bbr = inet_csk_ca(sk);
 	unsigned long rate = bbr_bw_to_pacing_rate(sk, bw, gain);
+	unsigned long min_rate;
 
 	if (unlikely(!bbr->has_seen_rtt && tp->srtt_us))
 		bbr_init_pacing_rate_from_rtt(sk);
+
+	/*
+	 * Enforce a lightweight floor (~12 KB/s) to avoid timer stalls on near-zero
+	 * estimates without causing bufferbloat/ping spikes on slow links, while
+	 * still honoring explicit SO_MAX_PACING_RATE caps.
+	 */
+	min_rate = min_t(unsigned long, 12000UL,
+			 READ_ONCE(sk->sk_max_pacing_rate));
+	rate = max(rate, min_rate);
+
 	if (bbr_full_bw_reached(sk) || rate > READ_ONCE(sk->sk_pacing_rate))
 		WRITE_ONCE(sk->sk_pacing_rate, rate);
 }

@@ -2071,6 +2071,13 @@ static inline bool boost_watermark(struct zone *zone)
 
 	max_boost = max(pageblock_nr_pages, max_boost);
 
+	/*
+	 * Clamp watermark boost ceiling to at most 1/16th of managed zone pages
+	 * to prevent aggressive kswapd reclaim thrashing during Android burst
+	 * allocations (camera capture, app switching, asset loading).
+	 */
+	max_boost = min(max_boost, zone_managed_pages(zone) >> 4);
+
 	zone->watermark_boost = min(zone->watermark_boost + pageblock_nr_pages,
 		max_boost);
 
