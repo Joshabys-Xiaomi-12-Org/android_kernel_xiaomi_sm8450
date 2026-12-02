@@ -32,11 +32,12 @@
  * btsdio_wl   : QCOM/MTK BT controller idle poll (BT stays paired)
  */
 #define LIST_WL_DEFAULT \
-	"DIAG_WS;" \
-	"a600000.ssusb;998000.qcom,qup_uart;894000.qcom,qup_uart;hal_bluetooth_lock;bluetooth_timer;" \
-	"btsdio_wl;" \
-	"qcom_vad_wakelock;qcom-vad;" \
-	"mi_connect;mi_link;MiSmartHub;MiShare;AnalyticsCore;CloudService;FindDevice"
+	"IPA_WS;IPA_CLIENT_APPS_WAN_COAL_CONS;IPA_CLIENT_APPS_WAN_LOW_LAT_CONS;" \
+	"IPA_CLIENT_APPS_LAN_CONS;rmnet_ipa%d;rmnet_ctl;RMNET_SHS;" \
+	"wlan_pno_wl;wlan_deauth_rec_wl;wlan_fw_rsp_wakelock;" \
+	"DIAG_WS;a600000.ssusb;" \
+	"hal_bluetooth_lock;bluetooth_timer;" \
+	"qcom_vad_wakelock;qcom-vad"
 /*
  * fpc_ttw_wl (fingerprint touch-to-wake) was added here to silence pocket
  * wakes, but it breaks the primary screen-off wake path on in-display
