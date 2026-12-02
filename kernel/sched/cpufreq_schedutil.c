@@ -944,3 +944,42 @@ struct cpufreq_governor *cpufreq_default_governor(void)
 #endif
 
 cpufreq_governor_init(schedutil_gov);
+
+#ifdef CONFIG_CPU_FREQ_GOV_VORPAL
+void rfx_get_util_gki510(int cpu, unsigned long boost,
+			 unsigned long *util_out, unsigned long *bwmin_out)
+{
+	unsigned long util = cpu_util_cfs_boost(cpu);
+	struct rq *rq = cpu_rq(cpu);
+	unsigned long bw_dl = cpu_bw_dl(rq);
+	unsigned long min, max;
+
+	util = effective_cpu_util(cpu, util, FREQUENCY_UTIL, NULL);
+	util = max(util, boost);
+	min = max(bw_dl, uclamp_rq_get(rq, UCLAMP_MIN));
+	max = uclamp_rq_get(rq, UCLAMP_MAX);
+	*util_out = sugov_effective_cpu_perf(cpu, util, min, max);
+	*bwmin_out = bw_dl;
+}
+
+bool rfx_dl_bw_exceeded_gki510(int cpu, unsigned long bwmin)
+{
+	return cpu_bw_dl(cpu_rq(cpu)) > bwmin;
+}
+
+int rfx_setattr_sugov_gki510(struct task_struct *t)
+{
+	struct sched_attr attr = {
+		.size		= sizeof(struct sched_attr),
+		.sched_policy	= SCHED_DEADLINE,
+		.sched_flags	= SCHED_FLAG_SUGOV,
+		.sched_nice	= 0,
+		.sched_priority	= 0,
+		.sched_runtime	= 1000000,
+		.sched_deadline	= 10000000,
+		.sched_period	= 10000000,
+	};
+
+	return sched_setattr_nocheck(t, &attr);
+}
+#endif /* CONFIG_CPU_FREQ_GOV_VORPAL */
