@@ -1385,6 +1385,20 @@ static int battery_psy_set_charge_current(struct battery_chg_dev *bcdev,
 	if (val < 0 || val >= bcdev->num_thermal_levels)
 		return -EINVAL;
 
+	/*
+	 * Allow fast charging while screen is on when battery temperature is
+	 * safely below 44C, moderate between 44C-46C, and enforce full thermal
+	 * throttling at >= 46C (always honoring max cutoff level).
+	 */
+	if (val > 0 && val < bcdev->num_thermal_levels - 1) {
+		int batt_temp = bcdev->psy_list[PSY_TYPE_BATTERY].prop[BATT_TEMP];
+
+		if (batt_temp > 0 && batt_temp < 440)
+			val = 0;
+		else if (batt_temp >= 440 && batt_temp < 460 && val > 4)
+			val = 4;
+	}
+
 	rc = write_property_id(bcdev, &bcdev->psy_list[PSY_TYPE_BATTERY],
 				BATT_CHG_CTRL_LIM, val);
 	if (rc < 0)
