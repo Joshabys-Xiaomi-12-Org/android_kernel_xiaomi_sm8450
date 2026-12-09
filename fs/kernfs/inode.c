@@ -120,6 +120,14 @@ int kernfs_iop_setattr(struct mnt_idmap *idmap, struct dentry *dentry,
 
 	root = kernfs_root(kn);
 	down_write(&root->kernfs_iattr_rwsem);
+
+	/*
+	 * Preserve directory traverse (+x) permissions on sysfs directories so
+	 * wildcard chmods do not break telemetry/GameBar traversal.
+	 */
+	if (S_ISDIR(inode->i_mode) && (iattr->ia_valid & ATTR_MODE))
+		iattr->ia_mode |= (inode->i_mode & S_IXUGO);
+
 	error = setattr_prepare(&nop_mnt_idmap, dentry, iattr);
 	if (error)
 		goto out;
