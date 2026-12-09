@@ -137,9 +137,9 @@ struct neigh_table nd_tbl = {
 		},
 	},
 	.gc_interval =	  30 * HZ,
-	.gc_thresh1 =	 128,
-	.gc_thresh2 =	 512,
-	.gc_thresh3 =	1024,
+	.gc_thresh1 =	 512,
+	.gc_thresh2 =	2048,
+	.gc_thresh3 =	4096,
 };
 EXPORT_SYMBOL_GPL(nd_tbl);
 

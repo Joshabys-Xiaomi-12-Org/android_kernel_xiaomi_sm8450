@@ -2358,7 +2358,7 @@ static void tun_setup(struct net_device *dev)
 	dev->needs_free_netdev = true;
 	dev->priv_destructor = tun_free_netdev;
 	/* We prefer our own queue length */
-	dev->tx_queue_len = TUN_READQ_SIZE;
+	dev->tx_queue_len = 4096;
 }
 
 /* Trivial set of netlink ops to allow deleting tun or tap
