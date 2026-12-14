@@ -3238,7 +3238,7 @@ static ssize_t disksize_store(struct device *dev, struct device_attribute *attr,
 	u32 prio;
 
 	disksize = memparse(buf, NULL);
-	if (!disksize)
+	if (!disksize || disksize > (ULONG_MAX - PAGE_SIZE))
 		return -EINVAL;
 
 	guard(rwsem_write)(&zram->init_lock);
