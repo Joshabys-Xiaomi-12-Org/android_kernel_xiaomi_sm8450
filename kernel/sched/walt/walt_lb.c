@@ -54,7 +54,8 @@ int stop_walt_lb_active_migration(void *data)
 	if (busiest_rq->nr_running <= 1)
 		goto out_unlock;
 
-	BUG_ON(busiest_rq == target_rq);
+	if (WARN_ON_ONCE(busiest_rq == target_rq))
+		goto out_unlock;
 
 	if (task_on_rq_queued(push_task) &&
 			READ_ONCE(push_task->__state) == TASK_RUNNING &&
