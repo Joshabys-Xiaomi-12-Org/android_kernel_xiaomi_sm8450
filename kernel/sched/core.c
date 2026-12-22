@@ -9720,16 +9720,21 @@ struct task_struct *pick_migrate_task(struct rq *rq)
 	const struct sched_class *class;
 	struct task_struct *next;
 
-	for_each_class(class) {
-		next = class->pick_next_task(rq);
-		if (next) {
-			next->sched_class->put_prev_task(rq, next);
+	lockdep_assert_rq_held(rq);
+	for_class_range(class, __sched_class_highest, &idle_sched_class) {
+		/*
+		 * Inspect the queue without switching to the candidate.
+		 * In particular, set_next_task_rt/dl() can queue balance
+		 * callbacks which must not survive the stopper dropping
+		 * the rq lock to take the candidate's pi_lock.
+		 */
+		next = class->pick_task(rq);
+		if (next)
 			return next;
-		}
 	}
 
-	/* The idle class should always have a runnable task */
-	BUG();
+	/* Preserve the idle sentinel without actually entering idle. */
+	return rq->idle;
 }
 EXPORT_SYMBOL_GPL(pick_migrate_task);
 
