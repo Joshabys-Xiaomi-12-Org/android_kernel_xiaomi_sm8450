@@ -585,6 +585,7 @@ struct battery_chg_match_data {
 
 struct battery_chg_dev {
 	struct device			*dev;
+	const struct device_type	*original_type;
 	struct class			battery_class;
 	struct pmic_glink_client	*client;
 	struct mutex			rw_lock;
