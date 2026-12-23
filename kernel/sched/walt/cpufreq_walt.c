@@ -520,7 +520,6 @@ static inline void max_and_reason(unsigned long *cur_util, unsigned long boost_u
 	if (boost_util && boost_util >= *cur_util) {
 		*cur_util = boost_util;
 		wg_cpu->reasons = reason;
-		wg_cpu->wg_policy->driving_cpu = wg_cpu->cpu;
 	}
 }
 
@@ -534,7 +533,6 @@ static void waltgov_walt_adjust(struct waltgov_cpu *wg_cpu, unsigned long cpu_ut
 	bool is_hiload;
 	bool employ_ed_boost = wg_cpu->walt_load.ed_active && sysctl_ed_boost_pct;
 	unsigned long pl = wg_cpu->walt_load.pl;
-	unsigned long min_util = *util;
 
 	if (is_rtg_boost && (!cpumask_test_cpu(wg_cpu->cpu, cpu_partial_halt_mask) ||
 				!is_state1())) {
@@ -581,7 +579,6 @@ static void waltgov_walt_adjust(struct waltgov_cpu *wg_cpu, unsigned long cpu_ut
 		wg_cpu->reasons |= CPUFREQ_REASON_EARLY_DET_BIT;
 
 	*util = uclamp_rq_util_with(cpu_rq(wg_cpu->cpu), *util, NULL);
-	*util = max(min_util, *util);
 }
 
 static unsigned int waltgov_next_freq_shared(struct waltgov_cpu *wg_cpu, u64 time)
@@ -604,12 +601,12 @@ static unsigned int waltgov_next_freq_shared(struct waltgov_cpu *wg_cpu, u64 tim
 			j_nl = mult_frac(j_nl, boost + 100, 100);
 		}
 
+		/* Clamp each CPU before taking the shared policy maximum. */
+		waltgov_walt_adjust(j_wg_cpu, j_util, j_nl, &j_util, &max);
 		if (j_util > util) {
 			util = j_util;
 			wg_policy->driving_cpu = j;
 		}
-
-		waltgov_walt_adjust(j_wg_cpu, j_util, j_nl, &util, &max);
 	}
 
 	return get_next_freq(wg_policy, util, max, wg_cpu, time);
