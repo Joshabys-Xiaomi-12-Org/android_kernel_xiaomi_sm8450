@@ -207,13 +207,13 @@ void bore_sleep(struct task_struct *p, u64 now)
 void bore_wake(struct task_struct *p)
 {
 	struct sched_entity *se = &p->se;
-	u64 start = se->bore.credit_sleep;
+	u64 start = p->bore.credit_sleep;
 	s64 slept;
 	u64 credit;
 
 	if (!start)
 		return;
-	se->bore.credit_sleep = 0;
+	p->bore.credit_sleep = 0;
 	slept = rq_clock(task_rq(p)) - start;
 	if (slept <= 0)
 		return;
@@ -320,7 +320,7 @@ static void update_subtree_cache(struct task_struct *p, bool use_leaves, u64 now
 		thread = next_thread(thread);
 	} while (thread != p && ++threads < BURST_CACHE_THREAD_LIMIT);
 done:
-	update_burst_cache(&leader->bore_subtree, leader, count, total, now);
+	update_burst_cache(&leader->bore.subtree, leader, count, total, now);
 }
 
 static u32 inherit_from_family(struct task_struct *p, u64 flags, u64 now)
@@ -336,7 +336,7 @@ static u32 inherit_from_family(struct task_struct *p, u64 flags, u64 now)
 	for (;;) {
 		struct task_struct *next = rcu_dereference(p->real_parent);
 
-		bc = &p->group_leader->bore_subtree;
+		bc = &p->group_leader->bore.subtree;
 		if (!burst_cache_expired(bc, now))
 			break;
 		if (!hub || next == p || depth++ >= BURST_CACHE_SCAN_LIMIT ||
@@ -355,7 +355,7 @@ static u32 inherit_from_thread_group(struct task_struct *p, u64 now)
 {
 	struct bore_bc bc_val;
 	struct task_struct *leader = p->group_leader;
-	struct bore_bc *bc = &leader->bore_group;
+	struct bore_bc *bc = &leader->bore.group;
 
 	if (burst_cache_expired(bc, now)) {
 		struct task_struct *sibling;
@@ -384,8 +384,8 @@ void bore_fork(struct task_struct *p, struct task_struct *parent,
 	u32 inherited = 0;
 
 	/* dup_task_struct() copied the parent's private caches as well. */
-	p->bore_subtree.value = 0;
-	p->bore_group.value = 0;
+	ctx->subtree.value = 0;
+	ctx->group.value = 0;
 	if (!static_branch_likely(&sched_bore_key) || !task_is_bore_eligible(p)) {
 		memset(ctx, 0, sizeof(*ctx));
 		return;
@@ -410,8 +410,6 @@ void bore_fork(struct task_struct *p, struct task_struct *parent,
 void reset_task_bore(struct task_struct *p)
 {
 	memset(&p->bore, 0, sizeof(struct bore_ctx));
-	p->bore_subtree.value = 0;
-	p->bore_group.value = 0;
 }
 
 static void update_inherit_type(void)
